@@ -62,8 +62,10 @@ constructed from the FAME names.
   the name. Use the same value as in [`writefame`](@ref) in order for this to
   work.
 
-An object that cannot be read does not stop the others: it is skipped with a
-message, and one warning at the end lists the skipped objects.
+An object that cannot be read, or a name that is not in the database, does not
+stop the others: it is skipped with a message, and one warning at the end lists
+the skipped objects. An error about the database itself (it cannot be opened or
+listed) stops `readfame`.
 
 ## Examples
 ```
@@ -286,9 +288,12 @@ Convert a `FameObject` to a Julia type.
 * STRING SERIES => `Vector{String}` (the time series metadata is lost) 
 
 Missing numbers and dates become `NaN` (see `TimeSeriesEcon.typenan`). A missing
-boolean is read as `true`, with a warning. A missing string is read as the text
-FAME returns for it, `"NC"`, `"NA"` or `"ND"`. A series whose only observation is
-NA is read as an empty `TSeries`, because that is how `refame` writes one.
+boolean is read as `true`, with a warning. A missing string is read as the two
+bytes FAME uses for it, `"\\xfe\\x01"` (NC), `"\\xfe\\x02"` (NA) or `"\\xfe\\x03"` (ND),
+which are not valid UTF-8 (compare with these, for example `s == "\\xfe\\x01"`). A series
+whose only observation is NA is read as an empty `TSeries`, because that is how
+`refame` writes one; one NC is read as one missing observation. FAME keeps no
+observation of a series whose only observation is ND, so it is read as empty.
 """
 function unfame end
 export unfame

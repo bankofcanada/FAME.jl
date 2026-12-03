@@ -180,8 +180,9 @@ end
 
 # the text of the last FAME error
 function cfmferr()
-    # cfmferr cuts the text to the length of the string it is given. (cfmlerr, which
-    # gives the length, can return 0 for the first error of a session.)
+    # cfmferr cuts the text to the length of the string it is given (here 4095
+    # bytes). cfmlerr, which gives the length, can return 0 for the first error of a
+    # session, so it is not used.
     buf = fill(UInt8(' '), 4096)
     buf[end] = 0x00
     @cfm_call_check(cfmferr, (Ptr{UInt8},), buf)
