@@ -201,5 +201,19 @@ end
     end
 end
 
+@testset "mock, objects that cannot be read" begin
+    MockCHLI.reset()
+    db = workdb()
+    for n in (:a, :z)
+        do_write(refame(n, 1.0), db)
+    end
+    MockCHLI.DB["F"] = MockCHLI.Obj(3, 1, 0, 0, 0, nothing)    # a formula
+    @test [o.name for o in listdb(db)] == ["A", "F", "Z"]
+    r = @test_logs (:info, r"F") (:warn, r"1 of 3 objects were not read: F\.") match_mode = :all readfame(db)
+    @test issetequal(keys(r), (:a, :z))
+    r = @test_logs (:info, r"absent") (:warn, r"1 of 3 objects were not read: absent\.") match_mode = :all readfame(db, "a", "absent", "z")
+    @test issetequal(keys(r), (:a, :z))
+end
+
 # leave no library behind for `atexit`
 Core.eval(FAME, :(global chli = Chli{FameDatabase}(nothing)))

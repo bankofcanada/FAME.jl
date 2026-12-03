@@ -164,6 +164,16 @@ function _readfame!(ret, ident, fo, db)
     return true
 end
 
+function _quick_info_or_nothing(db, name)
+    try
+        return quick_info(db, name)
+    catch e
+        e isa InterruptException && rethrow()
+        @info "Didn't load $name: $(sprint(showerror, e))"
+        return nothing
+    end
+end
+
 # One warning at the end for the objects that could not be read or written.
 function _warn_skipped(skipped, total, what, note="")
     isempty(skipped) && return
@@ -189,7 +199,17 @@ function readfame(db::FameDatabase, args...; namecase=lowercase, prefix=nothing,
     skipped = String[]
     total = 0
     for wc in map(String ∘ string, args)
-        fos = _iswildcard(wc) ? listdb(db, wc; kwargs...) : [quick_info(db, wc)]
+        if _iswildcard(wc)
+            fos = listdb(db, wc; kwargs...)
+        else
+            fo = _quick_info_or_nothing(db, wc)
+            if fo === nothing
+                total += 1
+                push!(skipped, wc)
+                continue
+            end
+            fos = [fo]
+        end
         for fo in fos
             dest, name = _destination(ret, fo.name, glue, namecase, prefix, collect...)
             total += 1

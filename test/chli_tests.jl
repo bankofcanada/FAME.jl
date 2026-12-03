@@ -255,3 +255,15 @@ end
         @test r isa TSeries && isempty(r) && eltype(r) == eltype(x)
     end
 end
+
+@testset "objects that cannot be read" begin
+    FAME.init_chli()
+    db = workdb()
+    writefame(db, Workspace(; fa=1.0, fz=2.0))
+    fame("formula fb = fa + 1"; quiet=true)
+    @test "FB" in [o.name for o in listdb(db, "f?")]
+    r = @test_logs (:info, r"FB") (:warn, r"1 of 3 objects were not read: FB\.") match_mode = :all readfame(db, "f?")
+    @test issetequal(keys(r), (:fa, :fz))
+    r = @test_logs (:info, r"absent") (:warn, r"not read: absent") match_mode = :all readfame(db, "fa", "absent")
+    @test keys(r) == Set([:fa]) || collect(keys(r)) == [:fa]
+end

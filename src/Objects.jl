@@ -89,11 +89,12 @@ function FameObject(name, cl, ty, fr, fi = -1, li = -1, data = nothing)
              _ty == :namelist ? String :
              # otherwise _ty is a frequency, so the value is a date
              FameDate
+    # other classes (formulas, global names) are listed, but not read
     T = _cl == :series ? Vector{ElType} :
         _cl == :scalar ? Ref{ElType} :
-        throw(ArgumentError("Can't handle class $cl."))
+        Nothing
     if data === nothing
-        return FameObject{_cl,_ty,_fr,T}(name, Ref(fi), Ref(li), T())
+        return FameObject{_cl,_ty,_fr,T}(name, Ref(fi), Ref(li), T === Nothing ? nothing : T())
     else
         return FameObject{_cl,_ty,_fr,T}(name, Ref(fi), Ref(li), data)
     end

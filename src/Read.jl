@@ -100,6 +100,9 @@ function do_read!(obj::FameObject{:scalar,FT,FR}, db::FameDatabase) where {FT,FR
     return obj
 end
 
+do_read!(obj::FameObject{CL}, db::FameDatabase) where {CL} =
+    throw(ArgumentError("Cannot read an object of class $CL."))
+
 function do_read!(obj::FameObject{:series,FT,FR}, db::FameDatabase) where {FT,FR}
     if obj.first_index[] == FAME_INDEX_NC || obj.last_index[] == FAME_INDEX_NC
         # empty series
