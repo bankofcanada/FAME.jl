@@ -45,14 +45,14 @@ end
 function _fame(cmd)
     fn = tempname()
     cfmfame("output file(\"$(fn)!\")")
+    ok = false
     try
         cfmfame(deINPUTcmd(cmd))
-    catch
+        ok = true
+    finally
         cfmfame("output terminal")
-        rm(fn; force=true)
-        rethrow()
+        ok || rm(fn; force=true)
     end
-    cfmfame("output terminal")
     return fn
 end
 

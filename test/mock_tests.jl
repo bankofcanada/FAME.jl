@@ -215,5 +215,14 @@ end
     @test issetequal(keys(r), (:a, :z))
 end
 
+@testset "mock, output after a failing command" begin
+    MockCHLI.reset()
+    before = Set(readdir(tempdir()))
+    @test_throws FAME.HLIError fame("bad command"; quiet=true)
+    @test MockCHLI.COMMANDS[end] == "output terminal"
+    out = match(r"output file\(\"(.*)!\"\)", MockCHLI.COMMANDS[end-2]).captures[1]
+    @test !isfile(out)
+end
+
 # leave no library behind for `atexit`
 Core.eval(FAME, :(global chli = Chli{FameDatabase}(nothing)))
