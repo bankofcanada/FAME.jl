@@ -60,7 +60,7 @@ export opendb
 
 function cfmopdb(dbname::String, mode::Int32)
     dbkey = Ref{Cint}(-1)
-    @cfm_call_check(cfmopdb, (Ref{Cint}, Cstring, Cint), dbkey, dbname, mode)
+    @cfm_call_check(cfmopdb, (Ref{Cint}, Ptr{UInt8}, Cint), dbkey, _c_buffer(dbname), mode)
     return dbkey[]
 end
 
