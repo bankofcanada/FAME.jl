@@ -187,5 +187,19 @@ end
     @test_throws ArgumentError do_write(refame(Symbol("a\0b"), 1.0), db)
 end
 
+@testset "mock, series without observations" begin
+    MockCHLI.reset()
+    db = workdb()
+    # FAME keeps no observation of a series whose only observation is ND
+    for (n, x) in (("dd", [2020M1]), ("pp", [1.0]), ("bb", [true]))
+        do_write(refame(Symbol(n), TSeries(2020Q1, x)), db)
+        o = MockCHLI.DB[uppercase(n)]
+        o.fi = o.li = MockCHLI.NCI[]
+        o.data = Any[]
+        r = unfame(do_read!(quick_info(db, n), db))
+        @test r isa TSeries && isempty(r) && eltype(r) == eltype(x)
+    end
+end
+
 # leave no library behind for `atexit`
 Core.eval(FAME, :(global chli = Chli{FameDatabase}(nothing)))

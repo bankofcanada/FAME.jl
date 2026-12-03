@@ -243,3 +243,15 @@ end
     fame(b, "type 1+1")
     @test occursin("2", String(take!(b)))
 end
+
+@testset "series without observations" begin
+    FAME.init_chli()
+    db = workdb()
+    for (c, x) in ((:FAME_INDEX_ND, [2020M1]), (:FPRCND, [1.0]))
+        fo = refame(:nodata, TSeries(2020Q1, x))
+        fo.data[1] = getfield(FAME, c)
+        do_write(fo, db)
+        r = unfame(do_read!(quick_info(db, "NODATA"), db))
+        @test r isa TSeries && isempty(r) && eltype(r) == eltype(x)
+    end
+end

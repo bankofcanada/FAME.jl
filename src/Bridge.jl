@@ -293,7 +293,7 @@ function unfame(fo::FameObject{:series,TY,FR}) where {TY,FR}
     if _isempty_series(fo.data, Val(TY))
         TSeries(MIT{_freq_from_fame(TY)}, _date_to_mit(FR, fo.first_index[]))
     else
-        return TSeries(_date_to_mit(FR, fo.first_index[]), [_date_to_mit(TY, d) for d in fo.data])
+        return TSeries(_date_to_mit(FR, fo.first_index[]), MIT{_freq_from_fame(TY)}[_date_to_mit(TY, d) for d in fo.data])
     end
 end
 function unfame(fo::FameObject{:series,:boolean,FR}) where {FR}
