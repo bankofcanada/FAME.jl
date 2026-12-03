@@ -267,3 +267,26 @@ end
     r = @test_logs (:info, r"absent") (:warn, r"not read: absent") match_mode = :all readfame(db, "fa", "absent")
     @test keys(r) == Set([:fa]) || collect(keys(r)) == [:fa]
 end
+
+@testset "missing booleans, strings, long names" begin
+    FAME.init_chli()
+    db = workdb()
+    fo = refame(:mbs, true)
+    fo.data[] = FAME.FBOONC
+    do_write(fo, db)
+    @test (@test_logs (:warn, r"mbs: 1 missing boolean"i) readfame(db, "mbs")).mbs === true
+    fame("scalar ms_nc : string = nc"; quiet=true)
+    @test codeunits(unfame(do_read!(quick_info(db, "MS_NC"), db))) == UInt8[0xfe, 0x01]
+    for n in (150, 242)
+        name = "L" * repeat("X", n - 1)
+        do_write(refame(Symbol(name), 1.0), db)
+        @test name in [o.name for o in listdb(db, "L?")]
+    end
+    @test_logs (:info, r"bad") (:warn, r"1 of 2 objects were not written: bad\.") match_mode = :all writefame(db, Workspace(; good=1.0, bad=1im))
+    if Sys.iswindows()
+        n = length(ENV["PATH"])
+        FAME.init_chli()
+        FAME.init_chli()
+        @test length(ENV["PATH"]) == n
+    end
+end

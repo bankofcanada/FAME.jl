@@ -224,5 +224,14 @@ end
     @test !isfile(out)
 end
 
+@testset "mock, missing boolean scalar" begin
+    MockCHLI.reset()
+    fo = refame(:bs, true)
+    fo.data[] = MockCHLI.NCB[]
+    do_write(fo, workdb())
+    r = @test_logs (:warn, r"bs: 1 missing boolean"i) readfame(workdb(), "bs")
+    @test r.bs === true
+end
+
 # leave no library behind for `atexit`
 Core.eval(FAME, :(global chli = Chli{FameDatabase}(nothing)))
