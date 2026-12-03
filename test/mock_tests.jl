@@ -167,5 +167,25 @@ Base.setindex!(::InterruptingDict, _, ::Symbol) = throw(InterruptException())
     @test_throws InterruptException FAME._readfame!(InterruptingDict(), :a, quick_info(db, "A"), db)
 end
 
+@testset "mock, names given to C" begin
+    MockCHLI.reset()
+    db = workdb()
+    for (n, v) in (("nl_obj", "{a,b}"), ("x_obj", 1.0), ("s_obj", "text"))
+        name = String(copy(codeunits(n)))    # a separate copy, so that a change to it shows
+        fo = refame(Symbol(name), v)
+        fo.name = name
+        do_write(fo, db)
+        @test name == n
+        fo = quick_info(db, name)
+        do_read!(fo, db)
+        @test name == n
+    end
+    dbname = String(copy(codeunits("my_db")))
+    db2 = opendb(dbname)
+    @test dbname == "my_db"
+    closedb!(db2)
+    @test_throws ArgumentError do_write(refame(Symbol("a\0b"), 1.0), db)
+end
+
 # leave no library behind for `atexit`
 Core.eval(FAME, :(global chli = Chli{FameDatabase}(nothing)))

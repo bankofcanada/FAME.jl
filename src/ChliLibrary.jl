@@ -188,5 +188,13 @@ function cfmferr()
     return String(rstrip(_c_string(buf)))
 end
 
+# A copy of `s` that C may change: cfmnwob, cfmdlob, cfmnlen, cfmgtnl, cfmwtnl and
+# cfmopdb trim and uppercase the names they are given, in place. Passing a `String`
+# as `Cstring` would let C change the caller's string.
+function _c_buffer(s::AbstractString)
+    '\0' in s && throw(ArgumentError("embedded NULs are not allowed in C strings: $(repr(s))"))
+    return [codeunits(String(s)); 0x00]
+end
+
 # the string a C function has written in `buf`, up to the terminating '\0'
 _c_string(buf::Vector{UInt8}) = String(buf[1:something(findfirst(iszero, buf), length(buf) + 1)-1])

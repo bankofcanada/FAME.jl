@@ -39,15 +39,14 @@ end
 end
 
 @inline function unsafe_write(::Val{:namelist}, key, name, range, vals::Ref{String})
-    tmp = uppercase(vals[])
     @cfm_call_check(cfmwtnl,
-        (Cint, Cstring, Cint, Ptr{UInt8}),
-        key, name, HNLALL, tmp)
+        (Cint, Ptr{UInt8}, Cint, Ptr{UInt8}),
+        key, _c_buffer(name), HNLALL, _c_buffer(uppercase(vals[])))
 end
 
 @inline function do_delete_object(key, name)
     try
-        @cfm_call_check(cfmdlob, (Cint, Cstring), key, name)
+        @cfm_call_check(cfmdlob, (Cint, Ptr{UInt8}), key, _c_buffer(name))
     catch e
         (e isa HLIError && e.status == HNOOBJ) || rethrow()
     end
@@ -66,8 +65,8 @@ end
 
 @inline do_new_object(key, fo::FameObject) = begin
     (cl, ty, fr) = int_class_type_freq(fo)
-    @cfm_call_check(cfmnwob, (Cint, Cstring, Cint, Cint, Cint, Cint, Cint),
-        key, fo.name, cl, fr, ty, fame_basis.daily,
+    @cfm_call_check(cfmnwob, (Cint, Ptr{UInt8}, Cint, Cint, Cint, Cint, Cint),
+        key, _c_buffer(fo.name), cl, fr, ty, fame_basis.daily,
         fame_observed[eltype(fo.data) <: AbstractFloat ? :summed : :undefined])
 end
 

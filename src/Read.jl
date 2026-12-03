@@ -69,13 +69,13 @@ const HNLALL = Int32(-1)
 function unsafe_read!!(::Val{:namelist}, key, name, range, vals)
     len = Ref{Cint}(-1)
     @cfm_call_check(cfmnlen,
-        (Cint, Cstring, Cint, Ref{Cint}),
-        key, name, HNLALL, len)
+        (Cint, Ptr{UInt8}, Cint, Ref{Cint}),
+        key, _c_buffer(name), HNLALL, len)
     # add room for '\0' at the end
     buf = zeros(UInt8, len[] + 1)
     @cfm_call_check(cfmgtnl,
-        (Cint, Cstring, Cint, Ptr{UInt8}, Cint, Ref{Cint}),
-        key, name, HNLALL, buf, len[], len)
+        (Cint, Ptr{UInt8}, Cint, Ptr{UInt8}, Cint, Ref{Cint}),
+        key, _c_buffer(name), HNLALL, buf, len[], len)
     # remove trailing '\0' from the end
     vals[] = String(buf[1:len[]])
     return vals

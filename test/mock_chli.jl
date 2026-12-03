@@ -25,6 +25,17 @@ const ERRTEXT = Ref("mock error")
 const COMMANDS = String[]
 wr(p, x) = unsafe_store!(p, x)
 str(p) = uppercase(unsafe_string(p))
+# cfmnwob, cfmdlob, cfmnlen, cfmgtnl, cfmwtnl and cfmopdb trim and uppercase the
+# name they are given, in place
+function str_inout(p)
+    s = uppercase(strip(unsafe_string(p)))
+    c = codeunits(s)
+    for j in eachindex(c)
+        unsafe_store!(p, c[j], j)
+    end
+    unsafe_store!(p, 0x00, length(c) + 1)
+    return s
+end
 const NC64 = Ref(1.5e300)
 const NA64 = Ref(1.6e300)
 const ND64 = Ref(1.7e300)
@@ -53,11 +64,11 @@ function f_ferr(st, p)
 end
 f_sopt(st, a, b) = ok(st)
 f_fame(st, s) = (c = unsafe_string(s); push!(COMMANDS, c); wr(st, startswith(c, "bad") ? Cint(513) : Cint(0)); nothing)
-f_opdb(st, k, n, m) = (wr(k, Cint(1)); ok(st))
+f_opdb(st, k, n, m) = (str_inout(n); wr(k, Cint(1)); ok(st))
 f_cldb(st, k) = ok(st)
 f_opwk(st, k) = (wr(k, Cint(2)); ok(st))
-f_dlob(st, k, n) = haskey(DB, str(n)) ? (delete!(DB, str(n)); ok(st)) : (wr(st, Cint(13)); nothing)
-f_nwob(st, k, n, cl, fr, ty, b, o) = (DB[str(n)] = Obj(cl, ty, fr, NCI[], NCI[], nothing); ok(st))
+f_dlob(st, k, n) = haskey(DB, str_inout(n)) ? (delete!(DB, str_inout(n)); ok(st)) : (wr(st, Cint(13)); nothing)
+f_nwob(st, k, n, cl, fr, ty, b, o) = (DB[str_inout(n)] = Obj(cl, ty, fr, NCI[], NCI[], nothing); ok(st))
 f_iw(k, wk, wc, w, p) = (ITER[] = sort!(collect(keys(DB))); wr(wk, Cint(1)); Cint(0))
 function f_nw(wk, name, cl, ty, fr, fi, li, len, p)
     isempty(ITER[]) && return Cint(13)
@@ -125,19 +136,22 @@ function f_rs(k, n, r, v, l, m)
         for j in eachindex(c)
             unsafe_store!(p, c[j], j)
         end
+        unsafe_store!(p, 0x00, length(c) + 1)
     end
     return Cint(0)
 end
-f_nl(st, k, n, a, l) = (wr(l, Cint(ncodeunits(DB[str(n)].data[1]))); ok(st))
+f_nl(st, k, n, a, l) = (wr(l, Cint(ncodeunits(DB[str_inout(n)].data[1]))); ok(st))
 function f_gn(st, k, n, a, p, il, ol)
-    c = codeunits(DB[str(n)].data[1])
+    c = codeunits(DB[str_inout(n)].data[1])
     for j in eachindex(c)
         unsafe_store!(p, c[j], j)
     end
+    unsafe_store!(p, 0x00, length(c) + 1)
+    ol == C_NULL || wr(ol, Cint(length(c)))
     ok(st)
 end
 function f_wn(st, k, n, a, p)
-    o = DB[str(n)]
+    o = DB[str_inout(n)]
     o.fi = 0
     o.li = 0
     o.data = [unsafe_string(p)]
