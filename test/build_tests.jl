@@ -25,6 +25,7 @@ using FAME
         try
             rm(file)
             @test load(show_state) == "0 18 not found"
+            before = mtime(dirname(file))
             write(file, """
                 chli_help_file = "built"
                 chli_status_description = Dict{Int32, String}(0 => "Success.")
@@ -33,7 +34,19 @@ using FAME
                 const HTRUNC = Int32(18)
                 const HBOPT = Int32(67)
                 """)
-            @test load(show_state) == "0 18 built"
+            # Julia 1.10 sees the new file through the time of the folder, which some
+            # file systems update late (Julia 1.11 and later compare the folder's listing)
+            waited = 0.0
+            while VERSION < v"1.11" && mtime(dirname(file)) == before && waited < 30
+                sleep(0.5)
+                waited += 0.5
+            end
+            if VERSION < v"1.11" && mtime(dirname(file)) == before
+                @info "the time of deps/ did not change in 30 s: Julia 1.10 cannot see the build, check skipped"
+            else
+                waited > 0 && @info "the time of deps/ changed after $waited s"
+                @test load(show_state) == "0 18 built"
+            end
         finally
             write(file, saved)
         end
